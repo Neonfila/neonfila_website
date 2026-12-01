@@ -10,7 +10,7 @@ on:
     - cron: "30 5 * * *" # 06:30 in Lagos
 
 permissions:
-  contents: read
+  contents: write # push daily Stamp snapshots to the stamp-history branch
   pages: write
   id-token: write
 
@@ -34,15 +34,25 @@ jobs:
       # Stamp: re-read the FCCPC, CBN and SEC registers. If any register
       # fails, shrinks suddenly, or the name tests fail, keep the committed data.
       - name: Refresh Stamp data
+        id: stamp
         continue-on-error: true
         timeout-minutes: 10
         run: |
           if node scripts/stamp/refresh.mjs --cbn-live && node --test scripts/stamp/match.test.mjs; then
             echo "Stamp data refreshed"
+            echo "refreshed=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::Stamp refresh failed; deploying the committed data"
             git checkout -- public/stamp/data
           fi
+      # Stamp history: the regulators only publish today's lists, so keep a dated
+      # copy of every successful refresh on the stamp-history branch
+      # (snapshots/YYYY-MM-DD.json). Never blocks the deploy.
+      - name: Save Stamp snapshot
+        if: steps.stamp.outputs.refreshed == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: scripts/stamp/save-snapshot.sh
       - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
