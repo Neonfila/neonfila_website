@@ -7,6 +7,11 @@
 //
 // Every entry keeps the register it came from and that register's URL, so the
 // page can always say where an answer came from. Nothing here is user-reported.
+//
+// Each register has its own time budget. If a regulator's site is slow, broken
+// or suddenly much smaller, that one register keeps its last good copy (with its
+// old read date, marked stale) and the rest still refresh. The script fails only
+// if no register could be refreshed at all.
 
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -115,24 +120,27 @@ async function finport() {
 // passes, keyed by the SEC's own file number, until the count reaches the size
 // the paging implies (full pages x per-page + last page), at most 12 passes.
 const SEC_MAX_PASSES = 12;
+const SEC_COMPLETE = 0.95; // fewer firms than this share of the expected total = incomplete
 let secPages = 0;
 let secPerPage = 0;
 let secLastPage = 0;
 
-async function secOperators() {
+async function secOperators(deadline) {
   const byId = new Map();
-  for (let pass = 1; pass <= SEC_MAX_PASSES; pass++) {
-    await secPass(byId, pass);
+  for (let pass = 1; pass <= SEC_MAX_PASSES && Date.now() < deadline; pass++) {
+    await secPass(byId, pass, deadline);
     if (byId.size >= secExpected()) break;
   }
   const expected = secExpected();
-  if (byId.size < expected) console.warn(`  SEC: found ${byId.size} of about ${expected} firms after ${SEC_MAX_PASSES} passes`);
+  if (byId.size < expected) console.warn(`  SEC: found ${byId.size} of about ${expected} firms`);
+  if (byId.size < expected * SEC_COMPLETE) throw new Error(`SEC register incomplete: ${byId.size} of about ${expected} firms`);
   return [...byId.values()];
 }
 const secExpected = () => (secPages - 1) * secPerPage + secLastPage;
 
-async function secPass(byId, pass) {
+async function secPass(byId, pass, deadline) {
   for (let page = 1; page <= Math.max(secPages, 1); page++) {
+    if (Date.now() > deadline) { process.stdout.write("(out of time)\n"); return; }
     const html = await get(`${SOURCES.sec}?page=${page}`);
     const total = Number(html.match(/Page \d+ of (\d+)/)?.[1] || 0);
     if (total > secPages) secPages = total;
@@ -222,27 +230,79 @@ async function cbnBanks(live) {
 
 const live = process.argv.includes("--cbn-live");
 const today = new Date().toISOString().slice(0, 10);
+const OUT = join(HERE, "../../public/stamp/data/registers.json");
+const previous = await readFile(OUT, "utf8").then(JSON.parse).catch(() => null);
 const registers = [];
 const entries = [];
+let refreshed = 0;
+
+const withBudget = (promise, ms, title) =>
+  Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`no answer within ${ms / 1000}s`)), ms).unref()),
+  ]);
+
+// Keep one register's last good copy: its entries (matched by source URL) and its old read date.
+function keepOld(title, url, reason) {
+  const old = previous?.registers.find((r) => r.title === title);
+  const list = (previous?.entries || []).filter((e) => e.source === url);
+  if (!old || !list.length) throw new Error(`${title}: ${reason}, and there is no earlier copy to keep`);
+  console.warn(`::warning::${title}: ${reason}. Keeping the copy read ${old.readAt}.`);
+  return { list, register: { ...old, stale: true } };
+}
+
+// A register that suddenly shrank is a broken page, not news.
+function checkSize(title, count) {
+  const old = previous?.registers.find((r) => r.title === title);
+  if (old && count < old.count * 0.7) throw new Error(`only ${count} names, was ${old.count}`);
+}
+
 const steps = [
-  ["FCCPC digital money lenders", SOURCES.fccpc, fccpc],
-  ["SEC registered fintech operators", SOURCES.finport, finport],
-  ["SEC capital market operators", SOURCES.sec, secOperators],
-  ["CBN payment service providers", SOURCES.cbnPsp, cbnPayments],
+  ["FCCPC digital money lenders", SOURCES.fccpc, () => fccpc(), 90_000],
+  ["SEC registered fintech operators", SOURCES.finport, () => finport(), 90_000],
+  ["SEC capital market operators", SOURCES.sec, (deadline) => secOperators(deadline), 240_000],
+  ["CBN payment service providers", SOURCES.cbnPsp, () => cbnPayments(), 90_000],
 ];
-for (const [title, url, fn] of steps) {
+for (const [title, url, fn, budget] of steps) {
   console.log(`Reading ${title}`);
-  const list = await fn();
-  registers.push({ title, url, count: list.length, readAt: today });
-  entries.push(...list);
+  try {
+    const list = await withBudget(fn(Date.now() + budget - 15_000), budget, title);
+    checkSize(title, list.length);
+    registers.push({ title, url, count: list.length, readAt: today });
+    entries.push(...list);
+    refreshed++;
+  } catch (error) {
+    const kept = keepOld(title, url, error.message);
+    registers.push(kept.register);
+    entries.push(...kept.list);
+  }
 }
+
 console.log(`Reading CBN banks (${live ? "live feed" : "snapshot"})`);
-const banks = await cbnBanks(live);
-for (const kind of ["commercial bank", "microfinance bank", "payment service bank"]) {
-  const list = banks.entries.filter((e) => e.label.endsWith(kind));
-  registers.push({ title: `CBN licensed ${kind}s`, url: list[0].source, count: list.length, readAt: banks.readAt });
+let banks = null;
+try {
+  banks = await withBudget(cbnBanks(live), 90_000, "CBN banks");
+} catch (error) {
+  console.warn(`::warning::CBN banks: ${error.message}`);
 }
-entries.push(...banks.entries);
+for (const kind of ["commercial bank", "microfinance bank", "payment service bank"]) {
+  const title = `CBN licensed ${kind}s`;
+  const list = banks?.entries.filter((e) => e.label.endsWith(kind)) || [];
+  try {
+    if (!list.length) throw new Error("no answer from the CBN feed");
+    checkSize(title, list.length);
+    registers.push({ title, url: list[0].source, count: list.length, readAt: banks.readAt });
+    entries.push(...list);
+    if (live) refreshed++;
+  } catch (error) {
+    const old = previous?.registers.find((r) => r.title === title);
+    const kept = keepOld(title, old?.url, error.message);
+    registers.push(kept.register);
+    entries.push(...kept.list);
+  }
+}
+
+if (!refreshed) throw new Error("No register could be refreshed. Keeping the old data.");
 
 // Revoked licences are warnings, and a warning always beats a licence on the page.
 const revoked = JSON.parse(await readFile(join(HERE, "cbn-revocations.json"), "utf8"));
@@ -256,13 +316,7 @@ for (const raw of revoked.names) {
 }
 registers.push({ title: "CBN revoked microfinance licences (July 2026)", url: revoked.source, count: revoked.names.length, readAt: revoked.date });
 
-// Refuse to publish a register that suddenly shrank: that is a broken page, not news.
-const OUT = join(HERE, "../../public/stamp/data/registers.json");
-const previous = await readFile(OUT, "utf8").then(JSON.parse).catch(() => null);
-for (const r of registers) {
-  const old = previous?.registers.find((p) => p.title === r.title);
-  if (old && r.count < old.count * 0.7) throw new Error(`${r.title}: ${r.count} names, was ${old.count}. Keeping the old data.`);
-}
 await writeFile(OUT, JSON.stringify({ builtAt: today, registers, entries }) + "\n");
-for (const r of registers) console.log(`  ${String(r.count).padStart(4)}  ${r.title} (read ${r.readAt})`);
-console.log(`Wrote public/stamp/data/registers.json with ${entries.length} entries`);
+for (const r of registers) console.log(`  ${String(r.count).padStart(4)}  ${r.title} (read ${r.readAt}${r.stale ? ", kept from earlier" : ""})`);
+console.log(`Wrote public/stamp/data/registers.json with ${entries.length} entries (${refreshed} registers refreshed)`);
+process.exit(0); // stop any slow request still running after its budget ran out

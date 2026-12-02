@@ -36,7 +36,7 @@ jobs:
       - name: Refresh Stamp data
         id: stamp
         continue-on-error: true
-        timeout-minutes: 10
+        timeout-minutes: 12 # each register has its own budget inside refresh.mjs (about 9 min worst case)
         run: |
           if node scripts/stamp/refresh.mjs --cbn-live && node --test scripts/stamp/match.test.mjs; then
             echo "Stamp data refreshed"
