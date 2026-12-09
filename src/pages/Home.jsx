@@ -15,6 +15,13 @@ const APPS = [
   { name: 'Mapa', desc: 'Kids Learn & Play — offline learning games, ages 3–7', status: 'idea', statusLabel: 'Concept', href: '/mapa', mark: 'mapa-mark.svg' },
 ]
 
+const OPERATING = [
+  { term: 'Understand', detail: 'Start from the real problem and the people who have it.' },
+  { term: 'Build', detail: 'Web and mobile, designed and engineered in-house.' },
+  { term: 'Launch', detail: 'On the web, App Store and Google Play.' },
+  { term: 'Support', detail: 'We stay on after launch and keep it working.' },
+]
+
 // one intentional transition: sections rise in once, calm, reduced-motion safe.
 // plus native cursor spotlights (hero glow + app-row light, pointer-fine only):
 // CSS vars follow the pointer, tonal chalk light tracks it — the "expensive"
@@ -75,30 +82,59 @@ export default function Home() {
           <div className="hero-left">
             <p className="kicker">Independent software studio</p>
             <h1 id="hero-title">
-              <span className="w" style={{ '--i': 0 }}>We design</span>{' '}
-              <span className="w" style={{ '--i': 1 }}>and build</span>{' '}
-              <span className="w" style={{ '--i': 2 }}>software</span>{' '}
-              <span className="w" style={{ '--i': 3 }}>for businesses<span className="enddot">.</span></span>
+              <span className="w" style={{ '--i': 0 }}>We</span>{' '}
+              <span className="w" style={{ '--i': 1 }}>build</span>{' '}
+              <span className="w" style={{ '--i': 2 }}>
+                <span className="strike">
+                  <span className="strike-word">apps</span>
+                  <span className="strike-line" aria-hidden="true" />
+                </span>
+              </span>{' '}
+              <span className="w" style={{ '--i': 3 }}><span className="hlword">solutions</span></span>
+              <br />
+              <span className="w" style={{ '--i': 4 }}>that last<span className="enddot">.</span></span>
             </h1>
             <p className="lede">
-              Websites, web apps and mobile apps, from the first conversation
-              to launch and the support after it. Our own products and our
+              NeonFila designs and builds web and mobile software for businesses
+              and the people they serve. Our own products and our
               clients' projects get the same team and the same care.
             </p>
             <div className="hero-cta">
               <a className="btn btn--primary" href="mailto:hello@neonfila.com?subject=New%20project">Start a project</a>
               <ScrollLink to="apps" className="btn btn--ghost">See our work</ScrollLink>
             </div>
+            <p className="creed">Understand. Build. Launch. Support.</p>
           </div>
           <div className="hero-stage" aria-hidden="true">
             <div className="stage-grid" />
             <div className="stage-sign">
               <NeonMark size={400} ignite />
             </div>
+            <p className="stage-caption"><span className="building-dot" /> Lights on · Taking new projects</p>
           </div>
         </section>
 
+        {/* creed tape — two counter-scrolling rows, edge-faded, paused for reduced-motion */}
+        <div className="tape" aria-hidden="true">
+          <div className="tape-row">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <span key={i} className="tape-run">
+                WEB &amp; MOBILE <i>✶</i> PRODUCT DESIGN <i>✶</i> ENGINEERING <i>✶</i> SUPPORT AFTER LAUNCH <i>✶</i>{' '}
+              </span>
+            ))}
+          </div>
+          <div className="tape-row tape-row--rev">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <span key={i} className="tape-run tape-run--dim">
+                OUR OWN PRODUCTS <i>·</i> CLIENT PROJECTS <i>·</i> OPEN FOR PROJECTS <i>·</i> BUILT TO LAST <i>·</i>{' '}
+              </span>
+            ))}
+          </div>
+          <p className="visually-hidden">Web and mobile, product design, engineering and support after launch, for our own products and client projects.</p>
+        </div>
+
         <section id="studio" className="split" aria-labelledby="studio-title">
+          <div className="section-number" aria-hidden="true">01</div>
           <div>
             <h2 id="studio-title">The studio</h2>
             <p>
@@ -106,10 +142,21 @@ export default function Home() {
               take on client projects, from a first sketch to a live app or
               website, and we stay on after launch to keep it working.
             </p>
+            <ol className="pipeline">
+              {OPERATING.map((o, i) => (
+                <li key={o.term} style={{ '--i': i }}>
+                  <span className="pipe-node" aria-hidden="true" />
+                  <span className="pipe-num">0{i + 1}</span>
+                  <span className="pipe-term">{o.term}</span>
+                  <span className="pipe-detail">{o.detail}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
         <section id="apps" className="apps" aria-labelledby="apps-title">
+          <div className="section-number" aria-hidden="true">02</div>
           <div>
             <h2 id="apps-title">Our work</h2>
             <ul className="app-list">
@@ -145,6 +192,7 @@ export default function Home() {
         </section>
 
         <section id="contact" className="split" aria-labelledby="contact-title">
+          <div className="section-number" aria-hidden="true">03</div>
           <div>
             <h2 id="contact-title">Contact</h2>
             <p className="cta-line">Have a project? Tell us about it.</p>
