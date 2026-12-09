@@ -137,14 +137,11 @@ h1 {
 }
 .hero-index a { color: var(--chalk-dim); text-decoration: none; }
 
-/* ── sections: numbered, hairline-topped, generous air ──
+/* ── sections: hairline-topped, generous air ──
    (studio home only — app pages carry their own layout) */
 main:not(.app-site) > section:not(.hero) {
     border-top: 1px solid var(--hairline);
     padding: clamp(7rem, 10vw, 9.5rem) 6vw;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 6fr);
-    gap: 3rem;
 }
 
 .section-number {
