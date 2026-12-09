@@ -114,25 +114,6 @@ export default function Home() {
           </div>
         </section>
 
-        {/* creed tape — two counter-scrolling rows, edge-faded, paused for reduced-motion */}
-        <div className="tape" aria-hidden="true">
-          <div className="tape-row">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <span key={i} className="tape-run">
-                WEB &amp; MOBILE <i>✶</i> PRODUCT DESIGN <i>✶</i> ENGINEERING <i>✶</i> SUPPORT AFTER LAUNCH <i>✶</i>{' '}
-              </span>
-            ))}
-          </div>
-          <div className="tape-row tape-row--rev">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <span key={i} className="tape-run tape-run--dim">
-                OUR OWN PRODUCTS <i>·</i> CLIENT PROJECTS <i>·</i> OPEN FOR PROJECTS <i>·</i> BUILT TO LAST <i>·</i>{' '}
-              </span>
-            ))}
-          </div>
-          <p className="visually-hidden">Web and mobile, product design, engineering and support after launch, for our own products and client projects.</p>
-        </div>
-
         <section id="studio" className="split" aria-labelledby="studio-title">
           <div className="section-number" aria-hidden="true">01</div>
           <div>
