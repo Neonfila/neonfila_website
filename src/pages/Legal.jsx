@@ -10,8 +10,8 @@ import { Link } from 'react-router-dom'
 
 const UPDATED = '1 December 2026'
 const CONTACT = 'contact@neonfila.com'
-const OJU_PRIVACY = 'https://ojuapp-19859.web.app/privacy/'
-const OJU_TERMS = 'https://ojuapp-19859.web.app/terms/'
+const OJU_PRIVACY = 'https://oju.neonfila.com/privacy/'
+const OJU_TERMS = 'https://oju.neonfila.com/terms/'
 
 const Mail = () => <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
 

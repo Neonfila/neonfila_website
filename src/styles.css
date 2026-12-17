@@ -389,7 +389,7 @@ h1, h2 { overflow-wrap: anywhere; }
     .tape-row { animation: none; transform: none; }
 }
 
-/* ── app pages (oju, mapa): each app's own brand on the studio chassis ── */
+/* ── app pages (mapa): each app's own brand on the studio chassis ── */
 :root {
     --display-app: "Clash Display", var(--display);
     --body-app: "Readex Pro", var(--body);
@@ -826,8 +826,7 @@ nav ul { gap: 2.1rem; }
     .tape-row--rev { animation: none; }
 }
 
-/* app pages: each mark sits in its own light (teal for Oju, orange for Mapa) */
-.app-site--oju .app-mark { filter: drop-shadow(0 0 18px rgba(0, 247, 254, 0.35)); }
+/* app pages: each mark sits in its own light (orange for Mapa) */
 .app-site--mapa .app-mark { filter: drop-shadow(0 0 18px rgba(255, 69, 0, 0.35)); }
 .app-mark { border-radius: 16px; }
 
@@ -847,15 +846,6 @@ nav ul { gap: 2.1rem; }
 /* app CTA row: status chip beside one action */
 .app-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 2.25rem; }
 .app-cta .app-status { margin-top: 0; }
-.pilot-btn {
-    display: inline-flex; align-items: center; min-height: 44px;
-    padding: 0.6rem 1.3rem; border-radius: 999px;
-    background: var(--chalk); color: var(--ink);
-    font-weight: 600; font-size: 0.95rem; text-decoration: none;
-    transition: transform var(--dur-fast) var(--ease-standard);
-}
-@media (hover: hover) { .pilot-btn:hover { transform: translateY(-2px); } }
-.app-site--oju .app-mark { filter: drop-shadow(0 0 18px rgba(45, 153, 182, 0.45)); }
 
 
 /* hero actions: one way to start a project, one way to see the work */
