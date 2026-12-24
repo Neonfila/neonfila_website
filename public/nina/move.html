@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en-NG">
+<head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <title>Nina</title>
+</head>
+<body>
+<script>
+// Opened unseen inside nina.neonfila.com, once, to hand over what this browser saved while Nina lived here.
+// Everything stays in the browser, and only the new address is ever answered. The other half is src/lib/move.js.
+(function () {
+    var NEW = 'https://nina.neonfila.com';
+    var SKIP = { 'nina:demo': 1, 'nina:bye': 1, 'nina:rates': 1 };
+    if (window.parent === window) return;
+
+    function saved() {
+        var out = {};
+        for (var i = 0; i < localStorage.length; i += 1) {
+            var k = localStorage.key(i);
+            if (k.indexOf('nina:') === 0 && !SKIP[k]) out[k] = localStorage.getItem(k);
+        }
+        return out;
+    }
+
+    // The signed-in copy and sign-in. Kept if any entry there never reached the account.
+    function clearAccountCopy() {
+        if (!window.indexedDB || !indexedDB.databases) return Promise.resolve();
+        return indexedDB.databases().then(function (all) {
+            var names = all.map(function (d) { return d.name; }).filter(function (n) { return n.indexOf('nina-neonfila-7a0be') > -1 || n === 'firebaseLocalStorageDb'; });
+            return Promise.all(names.map(unsent)).then(function (waiting) {
+                if (waiting.some(Boolean)) return;
+                names.forEach(function (n) { indexedDB.deleteDatabase(n); });
+            });
+        });
+    }
+    function unsent(name) {
+        if (name === 'firebaseLocalStorageDb') return Promise.resolve(false);
+        return new Promise(function (ok) {
+            var open = indexedDB.open(name);
+            open.onerror = function () { ok(true); };
+            open.onsuccess = function () {
+                var db = open.result;
+                if (!db.objectStoreNames.contains('mutations')) { db.close(); ok(false); return; }
+                var count = db.transaction('mutations').objectStore('mutations').count();
+                count.onsuccess = function () { db.close(); ok(count.result > 0); };
+                count.onerror = function () { db.close(); ok(true); };
+            };
+        });
+    }
+
+    window.addEventListener('message', function (e) {
+        if (e.origin !== NEW || e.source !== window.parent || !e.data) return;
+        try {
+            if (e.data.nina === 'ask') e.source.postMessage({ nina: 'saved', items: saved() }, NEW);
+            if (e.data.nina === 'done') {
+                // Only what was handed over: if a tab still open here has saved more since, that stays for next time.
+                Object.keys(e.data.items).forEach(function (k) {
+                    if (k.indexOf('nina:') === 0 && localStorage.getItem(k) === e.data.items[k]) localStorage.removeItem(k);
+                });
+                var tell = function () { e.source.postMessage({ nina: 'cleared' }, NEW); };
+                clearAccountCopy().then(tell, tell);
+            }
+        } catch (err) {
+            e.source.postMessage({ nina: 'blocked' }, NEW);
+        }
+    });
+    window.parent.postMessage({ nina: 'ready' }, NEW);
+})();
+</script>
+</body>
+</html>
