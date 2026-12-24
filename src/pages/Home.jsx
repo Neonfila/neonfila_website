@@ -10,7 +10,7 @@ import NeonMark from '../components/NeonMark.jsx'
 // the row credits the website only ("website by NeonFila").
 const APPS = [
   { name: 'Solafi', desc: 'Website for a solar-financing company, designed and built by NeonFila', status: 'client', statusLabel: 'Client project', url: 'https://solafi.ng/', mark: 'solafi-mark.svg' },
-  { name: 'Nina', desc: 'Money tracker: type, say or paste what you spent, and see where it went', status: 'dev', statusLabel: 'Live · Free', url: '/nina/', mark: 'nina-mark.svg' },
+  { name: 'Nina', desc: 'Money tracker: type, say or paste what you spent, and see where it went', status: 'dev', statusLabel: 'Live · Free', url: 'https://nina.neonfila.com/', mark: 'nina-mark.svg' },
   { name: 'Stamp', desc: 'Check if a loan app, bank or investment platform is licensed', status: 'dev', statusLabel: 'Open beta', url: '/stamp/', mark: 'stamp-mark.svg' },
   { name: 'Oju', desc: 'Family safety for Nigeria and the diaspora', status: 'dev', statusLabel: 'Free on Android', url: 'https://oju.neonfila.com/', mark: 'oju-mark.svg' },
   { name: 'Mapa', desc: 'Kids Learn & Play — offline learning games, ages 3–7', status: 'idea', statusLabel: 'Concept', href: '/mapa', mark: 'mapa-mark.svg' },
